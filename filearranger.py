@@ -7,7 +7,6 @@ import argparse
 import shutil
 import sys
 
-# Configure logging
 logging.basicConfig(
     filename='file_operations.log', 
     encoding='utf-8', 
@@ -17,7 +16,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Parse command line arguments
 parser = argparse.ArgumentParser(description="FORMAT:- python 13project.py <filetype> <action> <backup?>")
 parser.add_argument('filetype', help='enter the filetype you want to perform your action on')
 parser.add_argument('action', help='enter the action you want to perform (copy/move)')
@@ -34,8 +32,6 @@ cur_dirc = Path.cwd()
 logger.info(f"Current directory: {cur_dirc}")
 
 CONFIG_FILE = Path("rules.ini")
-
-# Create config file if it doesn't exist
 if not CONFIG_FILE.exists():
     try:
         config = configparser.ConfigParser()
@@ -58,7 +54,6 @@ if not CONFIG_FILE.exists():
 else:
     logger.info(f"Configuration file already exists: {CONFIG_FILE}")
 
-# Retrieve list of files
 try:
     files = list(cur_dirc.glob(f'*.{args.filetype}'))
     if not files:
@@ -70,7 +65,6 @@ except Exception as e:
     logger.error(f"Error while retrieving files: {e}")
     sys.exit(1)
 
-# FIX 2: Load config once, outside the loop
 config = configparser.ConfigParser()
 try:
     config.read(str(CONFIG_FILE))
@@ -79,7 +73,6 @@ except configparser.Error as e:
     logger.error(f"Configuration parsing error: {e}")
     sys.exit(1)
 
-# Resolve destination path once, outside the loop
 destination_key = args.filetype
 if destination_key not in config["DEFAULT"]:
     logger.warning(f"Filetype '{args.filetype}' not found in config. Using default path.")
@@ -95,12 +88,12 @@ except OSError as e:
     logger.error(f"Failed to create destination directory {destination_path}: {e}")
     sys.exit(1)
 
-# Process each file
+
 backupfold = cur_dirc / "backup_zip"
 
-for file in files:  # FIX 4: `file` is already absolute, no need for cur_dirc / file.name
+for file in files:
     try:
-        # Handle backup copy
+
         if args.backup == "backup":
             try:
                 if not backupfold.exists():
@@ -115,7 +108,7 @@ for file in files:  # FIX 4: `file` is already absolute, no need for cur_dirc / 
                 logger.error(f"Unexpected error during backup operation: {e}")
                 continue
 
-        # Copy or move file
+   
         if args.action == "copy":
             shutil.copy(str(file), str(destination_path / file.name))
             logger.info(f"File copied: {file.name} -> {destination_path}")
@@ -138,7 +131,7 @@ for file in files:  # FIX 4: `file` is already absolute, no need for cur_dirc / 
         logger.error(f"Unexpected error while processing file {file.name}: {e}")
         print(f"✗ Unexpected error processing {file.name}: {e}")
 
-# Create backup archive if requested
+
 if args.backup == "backup":
     try:
         if backupfold.exists() and list(backupfold.iterdir()):
@@ -157,7 +150,7 @@ if args.backup == "backup":
             logger.info(f"Backup archive moved to: {final_backup_path}")
             print(f"✓ Backup moved to: {final_backup_path}")
 
-            # FIX 3: Clean up temp backup_zip folder after archiving
+      
             shutil.rmtree(backupfold)
             logger.info(f"Temporary backup folder removed: {backupfold}")
         else:
